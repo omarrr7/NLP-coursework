@@ -1,0 +1,21 @@
+seed: 42
+
+dataset:
+  name: hotpotqa/hotpot_qa
+  config: distractor   # validation = dev set
+
+# held out part of train, used for all tuning (never tune on dev)
+train_dev:
+  size: 2000
+  ids_file: splits/train_dev_ids.json
+
+paths:
+  data_dir: data
+  cache_dir: cache
+  outputs_dir: outputs
+
+mistral:
+  model: mistral-small-latest
+  temperature: 0.0
+  max_tokens: 128
+  max_retries: 6
