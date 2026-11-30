@@ -3,5 +3,9 @@ __pycache__/
 *.pyc
 .DS_Store
 .env
+
+# big / regenerated stuff
 data/
 cache/
+adapters/
+checkpoints/

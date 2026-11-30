@@ -27,6 +27,32 @@ sft:
   abstain_answer: insufficient evidence
   out_dir: data/sft
 
+# same settings as the week 11 notebook apart from max_seq_length
+lora:
+  base_model: unsloth/Qwen2.5-3B-Instruct
+  max_seq_length: 4096
+  load_in_4bit: true
+  r: 16
+  lora_alpha: 16
+  lora_dropout: 0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  warmup_steps: 5
+  num_train_epochs: 1
+  learning_rate: 0.0002
+  optim: adamw_8bit
+  weight_decay: 0.001
+  lr_scheduler_type: linear
+  save_steps: 25   # ~4 min on a T4
+  instruction_part: "<|im_start|>user\n"
+  response_part: "<|im_start|>assistant\n"
+  adapters_dir: adapters
+
+local:
+  batch_size: 8
+  max_new_tokens: 64
+
 mistral:
   model: mistral-small-latest
   temperature: 0.0

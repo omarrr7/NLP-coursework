@@ -1,0 +1,11 @@
+# extra packages for the LoRA part, versions from the week 11 notebook (transformers is newer)
+# on colab the notebook installs these
+-r requirements.txt
+torch
+transformers==4.57.6
+trl==0.22.2
+peft==0.17.1
+accelerate
+# cuda only:
+# unsloth
+# bitsandbytes
