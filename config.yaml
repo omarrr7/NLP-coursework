@@ -14,6 +14,19 @@ paths:
   cache_dir: cache
   outputs_dir: outputs
 
+sft:
+  n_train: 2000
+  n_val: 100
+  mix:
+    clean: 0.2
+    noisy: 0.6
+    missing_hop: 0.2
+  noisy_k: [2, 4, 8]
+  missing_hop_k: [4, 8]
+  missing_hop_target: abstain   # or "answer"
+  abstain_answer: insufficient evidence
+  out_dir: data/sft
+
 mistral:
   model: mistral-small-latest
   temperature: 0.0
