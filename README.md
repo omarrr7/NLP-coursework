@@ -20,6 +20,8 @@ Mistral key: `export MISTRAL_API_KEY=...`, a colab secret called `MISTRAL_API_KE
 - `src/data.py`: loads HotpotQA in the original json format. `load_examples("train_dev" | "train_fit" | "dev")`
 - `src/evaluate.py`: EM/F1 with the official functions (`third_party/hotpot_evaluate_v1.py`)
 - `src/llm.py`: mistral client, every call is cached in `cache/`
+- `src/reader_format.py`: reader prompt (week 9 wording + sentence ids like `[P1:S0]`) and parsing the model output
+  into an answer + supporting facts
 
 ```bash
 python scripts/check_setup.py
