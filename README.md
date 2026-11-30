@@ -10,6 +10,7 @@ Python 3.12
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pip install -r requirements-gpu.txt   # only for the fine-tuned reader
 ```
 
 Mistral key: `export MISTRAL_API_KEY=...`, a colab secret called `MISTRAL_API_KEY`, or a `.env` file (don't commit it).
@@ -20,8 +21,6 @@ Mistral key: `export MISTRAL_API_KEY=...`, a colab secret called `MISTRAL_API_KE
 - `src/data.py`: loads HotpotQA in the original json format. `load_examples("train_dev" | "train_fit" | "dev")`
 - `src/evaluate.py`: EM/F1 with the official functions (`third_party/hotpot_evaluate_v1.py`)
 - `src/llm.py`: mistral client, every call is cached in `cache/`
-- `src/reader_format.py`: reader prompt (week 9 wording + sentence ids like `[P1:S0]`) and parsing the model output
-  into an answer + supporting facts
 
 ```bash
 python scripts/check_setup.py
@@ -29,7 +28,49 @@ python -m src.evaluate outputs/<run>/preds.json --split train_dev
 python third_party/hotpot_evaluate_v1.py preds.json gold.json   # official script (gold file via --write-gold)
 ```
 
+## Fine-tuned reader
+
+Mistral fine-tuning isn't available any more, so this is LoRA on Qwen2.5-3B-Instruct (4-bit), same setup as the
+week 11 notebook. Zero-shot baseline = same model without the adapter.
+
+Training data: 2000 train questions (not from train_dev), 6 versions:
+
+| job | contexts | target |
+|---|---|---|
+| J1_main | 20% only gold paragraphs, 60% gold + 2/4/8 distractors, 20% one gold paragraph removed | evidence ids + answer |
+| J2_answer_only | same as J1 | answer only |
+| J3_clean | only gold paragraphs | evidence ids + answer |
+| J4_no_missing | like J1 without the removed-paragraph ones | evidence ids + answer |
+| J5_smart_abstain | same as J1 | like J1, but only abstains if the answer isn't in the paragraph that's left |
+| J6_smart_abstain_cmp | same as J1 | like J5, but comparison questions always abstain when a paragraph is missing |
+
+```bash
+python scripts/build_sft_data.py
+python scripts/check_sft_data.py
+python scripts/train_lora.py J1_main
+```
+
+On colab: `notebooks/person_c_lora_colab.ipynb`
+
+## Running a reader
+
+```bash
+python scripts/run_reader.py --name mistral_zeroshot --limit 200
+python scripts/run_reader.py --name qwen3b_zeroshot --backend local
+python scripts/run_reader.py --name qwen3b_J1 --backend local --adapter adapters/J1_main
+python scripts/run_reader.py --name qwen3b_J1_noisy8 --backend local --adapter adapters/J1_main --condition noisy --k 8
+python scripts/check_reader.py
+```
+
+`--condition`: `hotpot` (the 10 given paragraphs), `clean`, `noisy`, `missing_hop` or `passages`
+(`{qid: [{"title": ..., "sentences": [...]}]}`, sentences as in hotpot so the evidence ids match). clean/noisy/missing_hop
+use gold labels, only for analysis on dev.
+
+Output: `outputs/<name>/preds.json` (official format), `raw.jsonl`, `answers.csv`, `summary.json` (EM/F1 + abstain
+scores). `scripts/rescore_runs.py` adds the abstain scores to older runs.
+
 ## Credits
 
 - HotpotQA (Yang et al., 2018), CC BY-SA 4.0, and the official eval script (Apache 2.0)
-- mistral client / `basic_prompt` from the week 7 coursework skeleton
+- module materials: mistral client / `basic_prompt` from the week 7 skeleton, the rag prompt from the week 9 demo,
+  the LoRA setup from the week 11 notebook
