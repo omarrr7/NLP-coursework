@@ -17,7 +17,8 @@ def contexts_for(examples, condition, sft_cfg, seed, k=None, passages=None):
         for qid, ps in passages.items():
             if any("sentences" not in p for p in ps):
                 raise ValueError(f"passages for {qid} need the original hotpot 'sentences' list")
-        return {ex["_id"]: [(p["title"], p["sentences"]) for p in passages[ex["_id"]]] for ex in examples}
+        # k = keep the top k, so both readers can be given the same cut of one retrieval file
+        return {ex["_id"]: [(p["title"], p["sentences"]) for p in passages[ex["_id"]][:k]] for ex in examples}
     cfg = dict(sft_cfg)
     if k is not None:
         cfg["noisy_k"] = [k]
