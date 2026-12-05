@@ -33,7 +33,7 @@ python third_party/hotpot_evaluate_v1.py preds.json gold.json   # official scrip
 Mistral fine-tuning isn't available any more, so this is LoRA on Qwen2.5-3B-Instruct (4-bit), same setup as the
 week 11 notebook. Zero-shot baseline = same model without the adapter.
 
-Training data: 2000 train questions (not from train_dev), 6 versions:
+Training data: 2000 train questions (not from train_dev), 10 versions:
 
 | job | contexts | target |
 |---|---|---|
@@ -43,6 +43,9 @@ Training data: 2000 train questions (not from train_dev), 6 versions:
 | J4_no_missing | like J1 without the removed-paragraph ones | evidence ids + answer |
 | J5_smart_abstain | same as J1 | like J1, but only abstains if the answer isn't in the paragraph that's left |
 | J6_smart_abstain_cmp | same as J1 | like J5, but comparison questions always abstain when a paragraph is missing |
+| J7_n500 / J7_n1000 | first 500 / 1000 of J1 | same as J1 |
+| J8_no_distractors | like J1 but the noisy ones are clean (missing-hop kept) | same as J1 |
+| J9_no_distractors_any | like J8 but the missing-hop ones have no distractors either | same as J1 |
 
 ```bash
 python scripts/build_sft_data.py
@@ -62,9 +65,10 @@ python scripts/run_reader.py --name qwen3b_J1_noisy8 --backend local --adapter a
 python scripts/check_reader.py
 ```
 
-`--condition`: `hotpot` (the 10 given paragraphs), `clean`, `noisy`, `missing_hop` or `passages`
+`--condition`: `hotpot` (the 10 given paragraphs), `clean`, `noisy`, `missing_hop`, `no_gold` or `passages`
 (`{qid: [{"title": ..., "sentences": [...]}]}`, sentences as in hotpot so the evidence ids match). clean/noisy/missing_hop
-use gold labels, only for analysis on dev.
+use gold labels, only for analysis on dev. `noisy --k 8` is the same 10 paragraphs as `hotpot` in a different order.
+`missing_hop --k 9` / `no_gold --k 10` fill up to 10 paragraphs with paragraphs from other questions.
 
 Output: `outputs/<name>/preds.json` (official format), `raw.jsonl`, `answers.csv`, `summary.json` (EM/F1 + abstain
 scores). `scripts/rescore_runs.py` adds the abstain scores to older runs.
