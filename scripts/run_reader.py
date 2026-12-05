@@ -37,7 +37,7 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--split", default="train_dev", choices=["train_dev", "dev"])
     ap.add_argument("--limit", type=int)
-    ap.add_argument("--condition", default="hotpot", choices=["hotpot", "clean", "noisy", "missing_hop", "passages"])
+    ap.add_argument("--condition", default="hotpot", choices=["hotpot", "clean", "noisy", "missing_hop", "no_gold", "passages"])
     ap.add_argument("--k", type=int)
     ap.add_argument("--passages")
     ap.add_argument("--backend", default="mistral", choices=["mistral", "local"])
