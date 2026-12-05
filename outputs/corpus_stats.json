@@ -1,0 +1,15 @@
+{
+ "paragraphs_before_dedup": 973367,
+ "per_split": {
+  "train": 899667,
+  "validation": 73700
+ },
+ "corpus_size": 509315,
+ "unique_titles": 507494,
+ "duplicates_removed": 464052,
+ "dedup_key": "(title, text)",
+ "splits": [
+  "train",
+  "validation"
+ ]
+}
