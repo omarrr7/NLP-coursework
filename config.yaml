@@ -57,6 +57,9 @@ lora:
 local:
   batch_size: 8
   max_new_tokens: 64
+  # compute precision for the 4-bit model. unsloth picks float16 on a T4 (C's runs) but bfloat16 on an A100,
+  # so it is fixed here to keep runs on either gpu comparable with C's
+  dtype: float16
 
 mistral:
   model: mistral-small-latest

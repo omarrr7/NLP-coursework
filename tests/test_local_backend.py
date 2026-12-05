@@ -19,6 +19,7 @@ def ex(i):
 def LocalChat(monkeypatch):
     torch = types.ModuleType("torch")
     torch.no_grad = lambda: (lambda f: f)
+    torch.float16 = "float16"
     torch.cuda = types.SimpleNamespace(is_available=lambda: False)
     torch.backends = types.SimpleNamespace(mps=types.SimpleNamespace(is_available=lambda: False))
     tf = types.ModuleType("transformers")
@@ -124,3 +125,10 @@ def test_checkpoint_names_repo_and_commit(chat, monkeypatch):
     chat.lc = {**chat.lc, "quantized_model": "unsloth/q-unsloth-bnb-4bit", "quantized_revision": "q_sha"}
     monkeypatch.setattr(sys.modules["src.local_llm"], "HAS_UNSLOTH", True)
     assert chat.checkpoint() == "unsloth/q-unsloth-bnb-4bit@q_sha"
+
+
+def test_precision_is_fixed_to_what_c_used(chat):
+    chat.cfg = {**chat.cfg, "local": {**chat.cfg["local"], "dtype": "float16"}}
+    assert chat.dtype() == "float16"
+    chat.cfg["local"].pop("dtype")
+    assert chat.dtype() is None   #unsloth's own choice

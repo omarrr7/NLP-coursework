@@ -47,6 +47,15 @@ class LocalChat:
             return self.base, None
         return self.base, self.lc.get("base_revision")
 
+    # config.yaml local.dtype (float16, what unsloth picked on C's T4). None = unsloth's own choice
+    def dtype(self):
+        name = self.cfg["local"].get("dtype")
+        return getattr(torch, name) if name else None
+
+    # the gpu, for run configs
+    def device_name(self):
+        return torch.cuda.get_device_name(0) if torch.cuda.is_available() else self.device
+
     # "repo@commit" for run configs, so every result names the exact weights
     def checkpoint(self):
         name, revision = self.pretrained()
@@ -61,7 +70,7 @@ class LocalChat:
             model, tok = FastLanguageModel.from_pretrained(
                 model_name=self.adapter or name,
                 max_seq_length=self.lc["max_seq_length"],
-                dtype=None,
+                dtype=self.dtype(),
                 load_in_4bit=self.lc["load_in_4bit"],
                 **pin,
             )
