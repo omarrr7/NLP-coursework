@@ -3,6 +3,7 @@
 #Qwen2.5-3B-Instruct with no adapter, on the gpu (the same runs as C's results/qwen3b_zeroshot_*)
 #bash scripts/run_prompted.sh 5      #quick test
 #bash scripts/run_prompted.sh 200    #the shared run
+#PASSAGES=outputs/passages_bm25_train_dev.json K=10 bash scripts/run_prompted.sh 200   #only A's retrieved top K
 #safe to stop and rerun: finished calls come from the cache
 set -e
 cd "$(dirname "$0")/.."
@@ -13,6 +14,11 @@ run() {
   echo "--- $1"
   $PY scripts/run_reader.py --name "qwen3b_zeroshot_$1" --backend local --limit "$N" --skip-done "${@:2}"
 }
+
+if [ -n "${PASSAGES:-}" ]; then
+  run "bm25k${K:?set K too}" --condition passages --passages "$PASSAGES" --k "$K"
+  exit 0
+fi
 
 run hotpot
 run clean --condition clean

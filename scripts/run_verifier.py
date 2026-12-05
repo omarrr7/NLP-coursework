@@ -5,6 +5,9 @@
 #python scripts/run_verifier.py --always             #also the always-verify control
 #a = reader A (default: untrained qwen, qwen3b_zeroshot), b = reader B (default: C's J6), both results/<name>_<condition>
 #a run that is only in outputs/ (not copied to results/ yet) is used from there. same 200 questions, same contexts
+#retrieved passages: both readers' runs by full name, on the same file and top k
+#python scripts/run_verifier.py --passages outputs/passages_bm25_train_dev.json --k 10 \
+#    --a-run qwen3b_zeroshot_k10_train_dev --b-run qwen3b_J6_smart_abstain_cmp_bm25k10 --always
 import argparse
 import csv
 import json
@@ -17,7 +20,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from compare_runs import mcnemar
 from src.config import load_config
 from src.data import load_examples
+from src.passages import load_passages
 from src.reader import contexts_for
+from src.runs import find_run, load_answers
 from src.verifier import (decide_one, decide_two, load_prompt, one_prompt, order, parse_verdict, same,
                           two_prompt)
 from hotpot_evaluate_v1 import exact_match_score  #noqa: E402  (path set by src.verifier)
@@ -26,16 +31,22 @@ CONDITIONS = {"clean": ("clean", None), "noisy2": ("noisy", 2), "noisy4": ("nois
               "hotpot": ("hotpot", None), "missing_hop8": ("missing_hop", 8)}
 
 
-def load(path):
-    return {r["_id"]: r for r in csv.DictReader(open(path / "answers.csv"))}
-
-
 #results/<name>, or outputs/<name> if it isn't in results/ yet
 def run_dir(name):
-    for d in ("results", "outputs"):
-        if (ROOT / d / name / "answers.csv").exists():
-            return ROOT / d / name
-    sys.exit(f"no answers.csv for {name} in results/ or outputs/")
+    path = find_run(name, ROOT)
+    if path is None:
+        sys.exit(f"no answers.csv or raw.jsonl for {name} in results/ or outputs/")
+    return path
+
+
+#what to run: (label, run A, run B, condition, k, passages). the 6 test conditions, or one retrieval file
+def plan(args):
+    if not args.passages:
+        return [(n, f"{args.a}_{n}", f"{args.b}_{n}", *CONDITIONS[n], None) for n in args.conditions]
+    if not (args.k and args.a_run and args.b_run):
+        sys.exit("--passages needs --k, --a-run and --b-run")
+    label = Path(args.passages).stem.replace("passages_", "") + f"_k{args.k}"
+    return [(label, args.a_run, args.b_run, "passages", args.k, args.passages)]
 
 
 def em(answer, gold):
@@ -119,6 +130,10 @@ def main():
     ap.add_argument("--a", default="qwen3b_zeroshot", help="reader A, results/<a>_<condition>")
     ap.add_argument("--b", default="qwen3b_J6_smart_abstain_cmp", help="reader B, results/<b>_<condition>")
     ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS))
+    ap.add_argument("--passages", help="a retrieval file (A's passages_*.json) instead of the 6 test conditions")
+    ap.add_argument("--k", type=int, help="with --passages: the top k both readers saw")
+    ap.add_argument("--a-run", help="with --passages: reader A's run folder name")
+    ap.add_argument("--b-run", help="with --passages: reader B's run folder name")
     ap.add_argument("--max-tokens", type=int, default=64)
     ap.add_argument("--fallback", default="b", choices=["a", "b", "abstain"],
                     help="answer when the verifier says NONE (b = C's fine-tuned reader, the better one on train_dev)")
@@ -126,6 +141,7 @@ def main():
     ap.add_argument("--limit", type=int, help="only the first n questions (sorted by id), for a quick test")
     ap.add_argument("--dry-run", action="store_true", help="print the first verifier prompt, no model call")
     ap.add_argument("--run", default="hybrid_s4")
+    ap.add_argument("--batch-size", type=int, help="questions per gpu batch, default 8 (config.yaml)")
     args = ap.parse_args()
 
     cfg = load_config()
@@ -140,21 +156,25 @@ def main():
             sys.exit("needs a cuda gpu (colab): the verifier uses the 4-bit checkpoint "
                      f"{cfg['lora']['quantized_model']}, which only loads there")
         llm = LocalChat(cfg)
+        if args.batch_size:
+            llm.batch_size = args.batch_size
         args.model = llm.name
+        args.gpu = llm.device_name()
+        args.dtype = cfg["local"].get("dtype")
         args.checkpoint = llm.checkpoint()  #saved in summary.json
     out = ROOT / "outputs" / args.run
     summaries, lines = [], []
 
     print(f"A = {args.a}, B = {args.b}, verifier = {args.model}")
-    for name in args.conditions:
-        cond, k = CONDITIONS[name]
-        ra = load(run_dir(f"{args.a}_{name}"))
-        rb = load(run_dir(f"{args.b}_{name}"))
+    for name, run_a, run_b, cond, k, pfile in plan(args):
+        ra = load_answers(run_dir(run_a))
+        rb = load_answers(run_dir(run_b))
         assert sorted(ra) == sorted(rb), f"{name}: the two runs are on different questions"
         ids = sorted(ra)[:args.limit] if args.limit else sorted(ra)
         exs = [examples[i] for i in ids]
         #same seed and code as the readers' runs, so these are the paragraphs both readers saw
-        contexts = contexts_for(exs, cond, cfg["sft"], cfg["seed"], k=k)
+        ps = load_passages(pfile, ids) if pfile else None
+        contexts = contexts_for(exs, cond, cfg["sft"], cfg["seed"], k=k, passages=ps)
 
         if args.dry_run:
             i = next((i for i in ids if not same(ra[i]["answer"], rb[i]["answer"])), ids[0])
