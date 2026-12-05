@@ -1,0 +1,10 @@
+Answer the question using the passages below.
+
+Passages:
+{passages}
+
+Question: {question}
+
+Think step by step. First say which passages are relevant and what each one tells you, then combine the facts to reach the answer. Some passages are not relevant: ignore them.
+Then give the shortest answer that is correct: a name, date, number, short phrase, or yes/no. Do not write a full sentence.
+End with: Answer: <answer>

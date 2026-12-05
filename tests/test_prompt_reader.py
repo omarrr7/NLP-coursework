@@ -8,8 +8,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.passages import format_passages, from_context, load_passages
 from src.config import load_config
-from src.prompt_reader import (build_prompt, check_args, clean_answer, condition_passages, load_template,
-                               pick_examples, run, source_tag, summarise)
+from src.prompt_reader import (build_prompt, check_args, clean_answer, condition_passages, format_fewshot,
+                               load_template, pick_examples, run, source_tag, summarise, vote)
 from src.reader import contexts_for
 
 
@@ -23,16 +23,19 @@ def fake_llm(tmp_path, reply):
     calls, cache = [], {}
 
     class Fake:
-        def chat_batch(self, all_messages, max_new_tokens=None, temperature=0.0):
+        def chat_batch(self, all_messages, max_new_tokens=None, temperature=0.0, sample_idx=0):
             out = []
             for msgs in all_messages:
                 p = msgs[0]["content"]
-                if p in cache:
-                    out.append({**cache[p], "cached": True})
+                key = (p, temperature, sample_idx if temperature > 0 else 0)
+                if key in cache:
+                    out.append({**cache[key], "cached": True})
                     continue
-                calls.append({"messages": msgs, "max_new_tokens": max_new_tokens, "temperature": temperature})
-                cache[p] = {"text": reply(p), "prompt_tokens": 10, "completion_tokens": 2, "cached": False}
-                out.append(cache[p])
+                calls.append({"messages": msgs, "max_new_tokens": max_new_tokens, "temperature": temperature,
+                              "sample_idx": sample_idx})
+                text = reply(p, temperature, sample_idx) if reply.__code__.co_argcount == 3 else reply(p)
+                cache[key] = {"text": text, "prompt_tokens": 10, "completion_tokens": 2, "cached": False}
+                out.append(cache[key])
             return out
     return Fake(), calls
 
@@ -220,3 +223,38 @@ def test_conditions_match_cs_runner(cond, k):
     for e in exs:
         assert [(p["title"], p["sentences"]) for p in mine[e["_id"]]] == [(t, list(s)) for t, s in cs[e["_id"]]]
         assert [p["rank"] for p in mine[e["_id"]]] == list(range(1, len(cs[e["_id"]]) + 1))
+
+
+def test_vote_majority_and_ties_go_to_greedy():
+    assert vote("Paris", ["Rome", "rome.", "Paris", "The Rome", ""]) == "Rome"
+    assert vote("Paris", ["Rome", "Rome", "Oslo", "Oslo", "Bern"]) == "Paris"   #tie
+    assert vote("Paris", ["", " ", ""]) == "Paris"                              #nothing to count
+
+
+def test_self_consistency_votes_over_samples_and_keeps_them(tmp_path):
+    def reply(p, temperature, sample_idx):
+        if temperature == 0:
+            return "Step 1... Answer: 1957"
+        return "Answer: 1958" if sample_idx < 3 else "Answer: 1957"
+    llm, calls = fake_llm(tmp_path, reply)
+    rows = run([ex(1)], from_context([ex(1)], 42), load_template("sc"), llm, max_tokens=300, samples=5)
+    r = rows[0]
+    assert r["greedy_answer"] == "1957" and r["samples"] == ["1958"] * 3 + ["1957"] * 2 and r["answer"] == "1958"
+    assert [c["sample_idx"] for c in calls if c["temperature"] > 0] == [0, 1, 2, 3, 4]
+    assert all(c["max_new_tokens"] == 300 for c in calls) and r["completion_tokens"] == 12
+
+
+def test_sc_uses_the_cot_prompt():
+    assert load_template("sc") == load_template("cot") and "step by step" in load_template("cot")
+
+
+def test_fewshot_examples_go_in_once_and_are_not_filled_again():
+    shot = {"_id": "t1", "question": "who {question}?", "answer": "X", "type": "bridge",
+            "supporting_facts": [["G1", 0], ["G2", 0]],
+            "context": [["G1", ["g one."]], ["G2", ["g two."]], ["D1", ["d."]], ["D2", ["d."]]]}
+    text = format_fewshot([shot], 42)
+    assert "G1" in text and "G2" in text and ("D1" in text) != ("D2" in text)  #gold + exactly 1 distractor
+    assert text.count("Answer: X") == 1
+    p = build_prompt(load_template("fewshot"), "real q?", [{"title": "T", "sentences": ["s"]}], text)
+    assert "who {question}?" in p and "Question: real q?" in p and "{examples}" not in p
+    assert p.index("Example 1") < p.index("Now the real question") < p.index("[1] T: s")
