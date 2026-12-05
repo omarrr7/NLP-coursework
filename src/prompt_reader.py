@@ -1,4 +1,5 @@
 #prompting reader: question + passages -> short answer
+#Qwen2.5-3B-Instruct on the gpu, no adapter (the same 4-bit base model as C's fine-tuned reader)
 #python -m src.prompt_reader --limit 20 --dry-run
 #python -m src.prompt_reader --limit 200 --condition noisy --k 8      #same contexts as C's runs
 #python -m src.prompt_reader --limit 200 --strategy closedbook         #no passages at all
@@ -9,17 +10,15 @@ import random
 import re
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 from .config import ROOT, load_config, resolve
 from .data import load_examples
 from .evaluate import per_question, score
-from .llm import MistralChat, get_api_key
 from .passages import format_passages, load_passages
 
-#3B like the fine-tuned qwen reader (config.yaml is shared, so not changed there)
-MODEL = "ministral-3b-2512"
+#start of every run folder name. the model is lora.base_model in config.yaml (shared with C)
+TAG = "qwen3b"
 #hotpot/clean/noisy/missing_hop are built by C's code from the gold labels, passages = a retrieval file
 CONDITIONS = ["hotpot", "clean", "noisy", "missing_hop", "passages"]
 #"yes"/"no" alone or before an explanation ("Yes, both are American"),
@@ -73,36 +72,22 @@ def pick_examples(examples, limit, seed):
     return random.Random(seed).sample(examples, limit)
 
 
-#one call (cached by MistralChat): cleaned answer, raw reply, tokens and time for the cost table
-def answer_one(llm, prompt, **params):
-    t0 = time.perf_counter()
-    r = llm.chat([{"role": "user", "content": prompt}], **params)
-    #no timing for cache hits, they would make latency look like 0
-    seconds = None if r["cached"] else round(time.perf_counter() - t0, 3)
-    return {"answer": clean_answer(r["text"]), "response": r["text"], "seconds": seconds, "cached": r["cached"],
-            "prompt_tokens": r["prompt_tokens"], "completion_tokens": r["completion_tokens"]}
-
-
-#all questions, in parallel. k cuts a retrieval file to its top k.
-#one failed call is recorded and counts as wrong, the run carries on
-def run(examples, passages, template, llm, k=None, workers=1, **params):
-    def one(ex):
+#all questions in batches on the gpu. k cuts a retrieval file to its top k.
+#no per-question time: a batch takes as long as its longest answer
+def run(examples, passages, template, llm, k=None, max_tokens=None, temperature=0.0):
+    def prompt_for(ex):
         ps = passages[ex["_id"]] if passages is not None else []
-        prompt = build_prompt(template, ex["question"], ps[:k] if k else ps)
-        try:
-            row = answer_one(llm, prompt, **params)
-        except Exception as e:
-            #a wrong key or model fails for every question, so stop
-            if getattr(e, "status_code", None) in (400, 401, 403, 404, 422):
-                raise
-            row = {"answer": "", "response": None, "error": f"{type(e).__name__}: {e}"}
-        return {"_id": ex["_id"], "question": ex["question"], "gold": ex["answer"], "type": ex["type"], **row}
+        return build_prompt(template, ex["question"], ps[:k] if k else ps)
 
-    with ThreadPoolExecutor(workers) as pool:
-        return list(pool.map(one, examples))
+    outs = llm.chat_batch([[{"role": "user", "content": prompt_for(ex)}] for ex in examples],
+                          max_new_tokens=max_tokens, temperature=temperature)
+    return [{"_id": ex["_id"], "question": ex["question"], "gold": ex["answer"], "type": ex["type"],
+             "answer": clean_answer(r["text"]), "response": r["text"], "seconds": None, "cached": r["cached"],
+             "prompt_tokens": r["prompt_tokens"], "completion_tokens": r["completion_tokens"]}
+            for ex, r in zip(examples, outs)]
 
 
-#official EM/F1 (all and per question type), failed and empty answers, tokens and time per question
+#official EM/F1 (all and per question type), empty answers, tokens and time per question
 def summarise(rows, examples):
     pred = {"answer": {r["_id"]: r["answer"] for r in rows}, "sp": {}}
 
@@ -113,7 +98,6 @@ def summarise(rows, examples):
 
     out = em_f1(examples)
     out["by_type"] = {t: em_f1([e for e in examples if e["type"] == t]) for t in sorted({e["type"] for e in examples})}
-    out["errors"] = sum("error" in r for r in rows)
     out["empty"] = sum(not r["answer"] for r in rows)
     out["prompt_tokens"] = sum(r.get("prompt_tokens", 0) for r in rows)
     out["completion_tokens"] = sum(r.get("completion_tokens", 0) for r in rows)
@@ -172,9 +156,8 @@ def main():
     ap.add_argument("--passages", help="retrieved passages.json (goes with --condition passages)")
     ap.add_argument("--k", type=int, help="noisy/missing_hop: number of distractors. passages: keep the top k")
     ap.add_argument("--limit", type=int, help="random sample of this many questions (fixed seed)")
-    ap.add_argument("--model", default=MODEL)
-    ap.add_argument("--max-tokens", type=int, default=cfg["mistral"]["max_tokens"])
-    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--max-tokens", type=int, default=cfg["local"]["max_new_tokens"],
+                    help="answer length limit, default 64 (config.yaml). CoT needs more")
     ap.add_argument("--run", help="run name, default is built from the options")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="print the first prompt, no api call")
@@ -201,35 +184,37 @@ def main():
         return
 
     source = source_tag(template, args.condition, args.k)
-    name = args.run or f"{args.model}_{args.strategy}_{source}_{args.split}" + (f"_n{args.limit}" if args.limit else "")
+    name = args.run or f"{TAG}_{args.strategy}_{source}_{args.split}" + (f"_n{args.limit}" if args.limit else "")
     out = resolve(cfg["paths"]["outputs_dir"]) / name
     if out.exists() and not args.overwrite:
         sys.exit(f"{out} already exists, use --run or --overwrite")
-    if args.model.endswith("-latest"):
-        print(f"note: {args.model} can change, pin a dated version before real runs")
-    try:
-        get_api_key()
-    except RuntimeError as e:
-        sys.exit(f"{e}: put MISTRAL_API_KEY=... in .env")
+    from .local_llm import HAS_UNSLOTH, LocalChat  #needs torch, so only imported here
+    #only the pinned 4-bit checkpoint, the one C's readers use: no full-precision fallback
+    if not HAS_UNSLOTH:
+        sys.exit("needs a cuda gpu (colab): the reader uses the 4-bit checkpoint "
+                 f"{cfg['lora']['quantized_model']}, which only loads there")
+    llm = LocalChat(cfg)
 
     out.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().isoformat(timespec="seconds")
     if args.split == "dev":
         with open(out.parent / "dev_log.csv", "a") as f:
             f.write(f"{stamp},{name}\n")
-    rows = run(examples, passages, template, MistralChat(cfg), k=cut, workers=args.workers,
-               model=args.model, max_tokens=args.max_tokens, temperature=0.0)
+    t0 = time.perf_counter()
+    rows = run(examples, passages, template, llm, k=cut, max_tokens=args.max_tokens, temperature=0.0)
     pred, metrics = summarise(rows, examples)
+    #whole run, for the cost table (gpu time for the local model). cached answers make it shorter
+    metrics["wall_seconds"] = round(time.perf_counter() - t0, 1)
+    metrics["cached"] = sum(bool(r.get("cached")) for r in rows)
     pq = per_question(pred, examples)
     (out / "config.json").write_text(json.dumps(
-        {**vars(args), "run": name, "seed": cfg["seed"], "temperature": 0.0, "prompt": template, "time": stamp}, indent=1))
+        {**vars(args), "run": name, "model": llm.name, "checkpoint": llm.checkpoint(), "seed": cfg["seed"], "temperature": 0.0,
+         "prompt": template, "time": stamp}, indent=1))
     (out / "preds.json").write_text(json.dumps(pred, indent=1, ensure_ascii=False))
     (out / "raw.jsonl").write_text("".join(json.dumps({**r, **pq[r["_id"]]}, ensure_ascii=False) + "\n" for r in rows))
     (out / "metrics.json").write_text(json.dumps(metrics, indent=1))
     print(json.dumps(metrics, indent=1))
     print("saved to", out)
-    if metrics["errors"]:
-        sys.exit(f"{metrics['errors']} questions failed, they count as wrong. rerun with --overwrite to retry them")
 
 
 if __name__ == "__main__":

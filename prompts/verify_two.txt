@@ -1,0 +1,12 @@
+Two readers answered the question below and disagree. Check both candidate answers against the context. Some of the paragraphs are not relevant.
+
+Context:
+{context}
+
+Question: {question}
+
+Candidate A: {a}
+Candidate B: {b}
+
+Which candidate is correct and supported by the context? For a multi-hop question, every step must be supported, not only the final fact. If neither candidate is supported, choose NONE.
+Reply with one line: Verdict: A, Verdict: B or Verdict: NONE

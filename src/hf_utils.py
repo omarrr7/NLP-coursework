@@ -16,12 +16,12 @@ def pick_dtype(device):
     return torch.float32
 
 
-def load_model(name, device, dtype):
-    return AutoModelForCausalLM.from_pretrained(name, torch_dtype=dtype).to(device)
+def load_model(name, device, dtype, revision=None):
+    return AutoModelForCausalLM.from_pretrained(name, torch_dtype=dtype, revision=revision).to(device)
 
 
-def load_tokenizer(name, padding_side="right"):
-    tok = AutoTokenizer.from_pretrained(name)
+def load_tokenizer(name, padding_side="right", revision=None):
+    tok = AutoTokenizer.from_pretrained(name, revision=revision)
     tok.padding_side = padding_side
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token

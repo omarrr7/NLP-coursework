@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from src.llm import MistralChat
 from src.passages import format_passages, from_context, load_passages
 from src.config import load_config
 from src.prompt_reader import (build_prompt, check_args, clean_answer, condition_passages, load_template,
@@ -19,17 +18,23 @@ def ex(i, answer="1957", type_="bridge"):
             "supporting_facts": [["A", 0]], "context": [[t, [f"{t} one.", " two."]] for t in "ABCDEFGHIJ"]}
 
 
+#stands in for LocalChat: same chat_batch call, answers cached by prompt, one entry in calls per prompt sent
 def fake_llm(tmp_path, reply):
-    calls = []
+    calls, cache = [], {}
 
-    def complete(**kw):
-        calls.append(kw)
-        text = reply(kw["messages"][0]["content"])
-        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=text))],
-                               usage=SimpleNamespace(prompt_tokens=10, completion_tokens=2))
-    client = SimpleNamespace(chat=SimpleNamespace(complete=complete))
-    cfg = {"mistral": {"model": "m", "temperature": 0.0, "max_tokens": 128, "max_retries": 1}}
-    return MistralChat(cfg=cfg, client=client, cache_path=tmp_path / "c.sqlite"), calls
+    class Fake:
+        def chat_batch(self, all_messages, max_new_tokens=None, temperature=0.0):
+            out = []
+            for msgs in all_messages:
+                p = msgs[0]["content"]
+                if p in cache:
+                    out.append({**cache[p], "cached": True})
+                    continue
+                calls.append({"messages": msgs, "max_new_tokens": max_new_tokens, "temperature": temperature})
+                cache[p] = {"text": reply(p), "prompt_tokens": 10, "completion_tokens": 2, "cached": False}
+                out.append(cache[p])
+            return out
+    return Fake(), calls
 
 
 @pytest.mark.parametrize("text,want", [
@@ -119,12 +124,13 @@ def test_run_end_to_end_scores_only_the_questions_run(tmp_path):
     exs = [ex(1), ex(2), ex(3, "yes", "comparison"), ex(4, "Paris")]
     llm, calls = fake_llm(tmp_path, lambda p: "Answer: Yes, they are" if "question 3" in p else "Answer: 1957")
     ps = from_context(exs, 42)
-    rows = run(exs, ps, load_template("zeroshot"), llm, workers=2)
+    rows = run(exs, ps, load_template("zeroshot"), llm, max_tokens=200)
     pred, m = summarise(rows, exs)
     assert pred["answer"] == {"q1": "1957", "q2": "1957", "q3": "yes", "q4": "1957"} and pred["sp"] == {}
     assert m["em"] == 0.75 and m["by_type"]["comparison"]["em"] == 1 and m["prompt_tokens"] == 40
     again = run(exs, ps, load_template("zeroshot"), llm)
     assert len(calls) == 4 and all(r["cached"] and r["seconds"] is None for r in again)
+    assert all(c["max_new_tokens"] == 200 and c["temperature"] == 0.0 for c in calls)
 
 
 def test_gold_answer_never_reaches_the_prompt(tmp_path):
@@ -143,26 +149,11 @@ def test_k_keeps_the_top_passages(tmp_path):
     assert "T2" in prompt and "T3" not in prompt
 
 
-def test_one_failure_is_recorded_and_counts_as_wrong(tmp_path):
+def test_a_model_failure_stops_the_run(tmp_path):
     def reply(p):
-        if "question 2" in p:
-            raise ConnectionError("down")
-        return "Answer: 1957"
+        raise RuntimeError("CUDA out of memory")
     llm, _ = fake_llm(tmp_path, reply)
-    exs = [ex(1), ex(2)]
-    rows = run(exs, from_context(exs, 42), load_template("zeroshot"), llm)
-    pred, m = summarise(rows, exs)
-    assert m["errors"] == 1 and m["em"] == 0.5 and pred["answer"]["q2"] == ""
-
-
-def test_bad_key_stops_the_run(tmp_path):
-    class Unauthorized(Exception):
-        status_code = 401
-
-    def reply(p):
-        raise Unauthorized()
-    llm, _ = fake_llm(tmp_path, reply)
-    with pytest.raises(Unauthorized):
+    with pytest.raises(RuntimeError):
         run([ex(1)], from_context([ex(1)], 42), load_template("zeroshot"), llm)
 
 

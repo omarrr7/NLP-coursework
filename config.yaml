@@ -30,6 +30,11 @@ sft:
 # same settings as the week 11 notebook apart from max_seq_length
 lora:
   base_model: unsloth/Qwen2.5-3B-Instruct
+  # exact model versions (Hugging Face commits, the newest on 5 Dec 2026). neither repo has changed since
+  # Feb/Mar 2025, so these are the weights every run so far used
+  base_revision: 7548fff1f997f57b2e9e8ab1ec7be96949b00ed0         # base_model, loaded without cuda
+  quantized_model: unsloth/Qwen2.5-3B-Instruct-unsloth-bnb-4bit   # what unsloth loads for base_model in 4-bit
+  quantized_revision: 21d7790b1332196a5cf65ba72f2b46b659f74ddf
   max_seq_length: 4096
   load_in_4bit: true
   r: 16

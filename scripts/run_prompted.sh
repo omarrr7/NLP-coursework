@@ -1,18 +1,17 @@
 #!/bin/bash
-#zero-shot mistral on the same questions and conditions as the fine-tuned reader (notebook sections 3 and 4)
+#untrained reader on the same questions and conditions as the fine-tuned reader (notebook sections 3 and 4):
+#Qwen2.5-3B-Instruct with no adapter, on the gpu (the same runs as C's results/qwen3b_zeroshot_*)
 #bash scripts/run_prompted.sh 5      #quick test
 #bash scripts/run_prompted.sh 200    #the shared run
-#bash scripts/run_prompted.sh 200 mistral-small-2603   #another model
 #safe to stop and rerun: finished calls come from the cache
 set -e
 cd "$(dirname "$0")/.."
 PY=${PY:-.venv/bin/python}
 N=${1:-5}
-MODEL=${2:-ministral-3b-2512}   #3B like the fine-tuned qwen reader
 
 run() {
   echo "--- $1"
-  $PY scripts/run_reader.py --name "${MODEL}_zeroshot_$1" --model "$MODEL" --limit "$N" --workers 2 --skip-done "${@:2}"
+  $PY scripts/run_reader.py --name "qwen3b_zeroshot_$1" --backend local --limit "$N" --skip-done "${@:2}"
 }
 
 run hotpot
