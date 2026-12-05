@@ -36,7 +36,8 @@ def main():
     for job in jobs:
         out = resolve(sft["out_dir"]) / job
         out.mkdir(parents=True, exist_ok=True)
-        train, meta = build_job(job, train_qs, kinds_train, sft, seed)
+        n = JOBS[job].get("n", len(train_qs))
+        train, meta = build_job(job, train_qs[:n], kinds_train, sft, seed)
         val, _ = build_job(job, val_qs, kinds_val, sft, seed)
         write_jsonl(out / "train.jsonl", train)
         write_jsonl(out / "val.jsonl", val)
