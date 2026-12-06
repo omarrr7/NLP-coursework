@@ -18,7 +18,14 @@ import hotpot_evaluate_v1 as official
 
 
 def load_run(out_root, name):
-    return {r["_id"]: r for r in csv.DictReader(open(out_root / name / "answers.csv"))}
+    d = out_root / name
+    if not d.exists() and (out_root.parent / "results" / name).exists():
+        d = out_root.parent / "results" / name
+    if (d / "answers.csv").exists():
+        return {r["_id"]: r for r in csv.DictReader(open(d / "answers.csv"))}
+    # B's prompted reader only saves preds.json (official format), gold and answerable come from the main run
+    preds = json.load(open(d / "preds.json"))["answer"]
+    return {q: {"_id": q, "answer": a} for q, a in preds.items()}
 
 
 def norm(a):
@@ -98,8 +105,11 @@ def main():
         a = strategies[args.strategy]
         out = out_root / f"hybrid_{args.save}"
         out.mkdir(parents=True, exist_ok=True)
+        # the eval script needs "sp" too, take the main reader's evidence
+        main_preds = out_root / args.runs[0] / "preds.json"
+        sp = json.load(open(main_preds)).get("sp", {}) if main_preds.exists() else {}
         with open(out / "preds.json", "w") as f:
-            json.dump({"answer": a}, f, ensure_ascii=False)
+            json.dump({"answer": a, "sp": sp}, f, ensure_ascii=False)
         print("saved", out / "preds.json")
 
 
