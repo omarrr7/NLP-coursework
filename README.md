@@ -35,13 +35,14 @@ Corpus: every context paragraph from the distractor Train + Dev splits (gold and
 ```bash
 python -m retrieval.run build                                  # corpus + BM25 index into data/ (once)
 python -m retrieval.run retrieve --retriever bm25 --split train_dev
-python -m retrieval.run tune                                   # multi-hop settings, train_dev only
+python -m retrieval.run tune                                   # link-following settings, train_dev only
 python -m retrieval.run retrieve --retriever improved --split train_dev
 python -m retrieval.run retrieve --retriever bm25 --split dev --confirm-frozen   # after the freeze only, logged
 ```
 
 - `bm25`: BM25 (bm25s, Lucene variant, k1=1.5, b=0.75, English stopwords + Snowball stemmer).
-- `improved`: two-hop BM25. The top hop-1 paragraphs are appended to the question to form hop-2 queries (finds the bridge entity); paragraph chains are ranked by normalised hop-1 + hop-2 score.
+- `improved`: BM25 + title-link following. In each of the top 3 BM25 paragraphs, text spans that match the title of another corpus paragraph (2+ words, longest match first) act as links; the 2 links with the highest BM25 score for the question are placed right after the paragraph that mentions them. Settings chosen with `tune` on train_dev only (`outputs/retrieval_tuning_improved_train_dev.json`).
+- `expand` (ablation): first two-hop attempt, hop-2 query = question + whole hop-1 paragraph. Scored below BM25 on train_dev (`outputs/retrieval_tuning_expand_train_dev.json`; rows there are labelled `improved` because they were run before the rename).
 - Outputs in `outputs/`: `passages_{retriever}_{split}.json` = `{question_id: [{title, sentences, rank, score}]}`, top 20, best first, sentences exactly as in HotpotQA, no answers. Also `config_*.json`, `recall_*.json` (both-gold / any-gold / paragraph recall / answer-in-context at K = 2, 5, 10, 20, split by bridge and comparison), `corpus_stats.json`.
 
 ## Fine-tuned reader
