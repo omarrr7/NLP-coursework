@@ -23,6 +23,9 @@ class LocalChat:
         self.adapter = adapter
         self.batch_size = self.cfg["local"]["batch_size"]
         self.max_new_tokens = self.cfg["local"]["max_new_tokens"]
+        # longest prompt + answer the model takes. the training value (4096) unless a run sets it higher:
+        # at K = 20 the longest prompt is 4850 tokens. qwen2.5 itself handles 32k
+        self.max_seq_length = self.lc["max_seq_length"]
         self.device = pick_device()
 
         self.name = self.base + ("-4bit" if HAS_UNSLOTH and self.lc["load_in_4bit"] else "")
@@ -69,7 +72,7 @@ class LocalChat:
             pin = {} if self.adapter or revision is None else {"revision": revision}
             model, tok = FastLanguageModel.from_pretrained(
                 model_name=self.adapter or name,
-                max_seq_length=self.lc["max_seq_length"],
+                max_seq_length=self.max_seq_length,
                 dtype=self.dtype(),
                 load_in_4bit=self.lc["load_in_4bit"],
                 **pin,

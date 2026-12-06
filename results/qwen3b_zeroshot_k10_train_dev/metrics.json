@@ -1,0 +1,22 @@
+{
+ "n": 2000,
+ "em": 0.261,
+ "f1": 0.3455,
+ "by_type": {
+  "bridge": {
+   "n": 1614,
+   "em": 0.2268,
+   "f1": 0.3173
+  },
+  "comparison": {
+   "n": 386,
+   "em": 0.4041,
+   "f1": 0.4636
+  }
+ },
+ "empty": 1,
+ "prompt_tokens": 2402754,
+ "completion_tokens": 22100,
+ "wall_seconds": 1426.0,
+ "cached": 0
+}

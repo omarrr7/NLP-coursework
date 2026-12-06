@@ -90,6 +90,24 @@ use gold labels, only for analysis on dev. `noisy --k 8` is the same 10 paragrap
 Output: `outputs/<name>/preds.json` (official format), `raw.jsonl`, `answers.csv`, `summary.json` (EM/F1 + abstain
 scores). `scripts/rescore_runs.py` adds the abstain scores to older runs.
 
+## Prompted reader and hybrid (Person B)
+
+Untrained Qwen2.5-3B-Instruct (4-bit, pinned in `config.yaml`), the same base model as the fine-tuned reader. Needs a cuda gpu.
+
+```bash
+python -m src.prompt_reader --passages outputs/passages_bm25_train_dev.json --k 10        # zero-shot on BM25 top 10
+python -m src.prompt_reader --strategy cot --passages outputs/passages_bm25_train_dev.json --k 10 --limit 200
+python scripts/choose_k.py --runs qwen3b_zeroshot_k2_train_dev qwen3b_zeroshot_k5_train_dev ...   # best F1, smaller K if close
+python scripts/run_verifier.py --passages outputs/passages_bm25_train_dev.json --k 10 --a-run <A> --b-run <B> --always
+python scripts/complementarity.py --a-run <A> --b-run <B> --label bm25_k10 --out results/complementarity_bm25
+python scripts/retrieval_split.py --run <A> --passages outputs/passages_bm25_train_dev.json --k 10
+```
+
+Strategies (`--strategy`, prompts in `prompts/`): `zeroshot`, `closedbook`, `fewshot` (4 fixed training examples, seed 42,
+not from train_dev), `cot` (300 tokens), `sc` (5 cot samples at 0.7, majority vote, ties go to the greedy answer).
+Output: `outputs/<run>/` with `config.json` (incl. the exact checkpoint), `preds.json`, `raw.jsonl`, `metrics.json`.
+Dev needs `--split dev --final` (after the freeze, logged). On colab: `notebooks/person_b_colab.ipynb`.
+
 ## Credits
 
 - HotpotQA (Yang et al., 2018), CC BY-SA 4.0, and the official eval script (Apache 2.0)

@@ -132,3 +132,7 @@ def test_precision_is_fixed_to_what_c_used(chat):
     assert chat.dtype() == "float16"
     chat.cfg["local"].pop("dtype")
     assert chat.dtype() is None   #unsloth's own choice
+
+
+def test_context_limit_is_the_training_one_unless_a_run_raises_it(chat):
+    assert chat.max_seq_length == 4096
