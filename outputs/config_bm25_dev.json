@@ -1,0 +1,18 @@
+{
+ "system": "bm25",
+ "split": "dev",
+ "n_questions": 7405,
+ "top_k": 20,
+ "corpus_size": 509315,
+ "corpus_dedup": "(title, text)",
+ "bm25": {
+  "k1": 1.5,
+  "b": 0.75,
+  "method": "lucene",
+  "tokenizer": "bm25s, english stopwords, Snowball stemmer"
+ },
+ "multihop": null,
+ "seconds": 38.5,
+ "git_commit": "d62ef0e",
+ "date": "2026-12-06T21:43:37+00:00"
+}
