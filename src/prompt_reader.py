@@ -242,6 +242,9 @@ def main():
     ap.add_argument("--max-tokens", type=int,
                     help=f"answer length limit. default {COT_TOKENS} for cot/sc, 64 (config.yaml) otherwise")
     ap.add_argument("--batch-size", type=int, help="questions per gpu batch, default 8 (config.yaml). 32 is fine on an A100")
+    ap.add_argument("--max-seq-length", type=int,
+                    help="context limit in tokens (prompt + answer), default 4096 (config.yaml). "
+                         "K = 20 needs 4914: longest prompt 4850 + 64")
     ap.add_argument("--samples", type=int, default=5, help="sc only: number of samples")
     ap.add_argument("--sample-temperature", type=float, default=0.7, help="sc only")
     ap.add_argument("--run", help="run name, default is built from the options")
@@ -287,6 +290,8 @@ def main():
     llm = LocalChat(cfg)
     if args.batch_size:
         llm.batch_size = args.batch_size
+    if args.max_seq_length:
+        llm.max_seq_length = args.max_seq_length
 
     out.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().isoformat(timespec="seconds")
@@ -303,7 +308,8 @@ def main():
     pq = per_question(pred, examples)
     (out / "config.json").write_text(json.dumps(
         {**vars(args), "run": name, "model": llm.name, "checkpoint": llm.checkpoint(), "gpu": llm.device_name(),
-         "dtype": cfg["local"].get("dtype"), "batch_size_used": llm.batch_size, "seed": cfg["seed"], "temperature": 0.0,
+         "dtype": cfg["local"].get("dtype"), "batch_size_used": llm.batch_size,
+         "max_seq_length_used": llm.max_seq_length, "seed": cfg["seed"], "temperature": 0.0,
          "samples": samples, "sample_temperature": args.sample_temperature if samples else None,
          "fewshot_ids": [e["_id"] for e in shots], "prompt": template, "examples_text": examples_text,
          "time": stamp}, indent=1))
