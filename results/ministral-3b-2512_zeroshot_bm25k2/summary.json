@@ -1,0 +1,50 @@
+{
+ "name": "ministral-3b-2512_zeroshot_bm25k2",
+ "split": "train_dev",
+ "condition": "passages",
+ "k": 2,
+ "backend": "mistral",
+ "model": "ministral-3b-2512",
+ "adapter": null,
+ "target": "evidence",
+ "decoding": {
+  "temperature": 0.0,
+  "max_tokens": 128
+ },
+ "fingerprint": "8085269e9704",
+ "n": 200,
+ "format_ok_rate": 1.0,
+ "abstain_rate": 0.385,
+ "prompt_tokens": 77059,
+ "completion_tokens": 3453,
+ "from_cache": 20,
+ "metrics": {
+  "em": 0.315,
+  "f1": 0.37135800644368416,
+  "prec": 0.3906970529470529,
+  "recall": 0.38525,
+  "sp_em": 0.03,
+  "sp_f1": 0.33819047619047593,
+  "sp_prec": 0.44625,
+  "sp_recall": 0.29250000000000004,
+  "joint_em": 0.025,
+  "joint_f1": 0.21025949004310338,
+  "joint_prec": 0.2815947802197803,
+  "joint_recall": 0.19174999999999998,
+  "n": 200,
+  "missing_answers": 0
+ },
+ "abstain": {
+  "answerable_rate": 0.375,
+  "coverage": 0.615,
+  "selective_em": 0.5121951219512195,
+  "em_answerable": 0.6,
+  "abstain_precision": 0.8441558441558441,
+  "abstain_recall": 0.52,
+  "wrong_abstain_rate": 0.16,
+  "em_abstain": 0.55,
+  "always_abstain": 0.625,
+  "n_unanswerable": 125,
+  "lucky_guesses": 18.0
+ }
+}
