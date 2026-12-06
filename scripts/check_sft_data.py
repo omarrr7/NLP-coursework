@@ -47,9 +47,10 @@ def main():
 
     qids = [m["_id"] for m in data["J1_main"][1]]
     for j in JOBS:
-        assert [m["_id"] for m in data[j][1]] == qids, j
+        n = JOBS[j].get("n", len(qids))
+        assert [m["_id"] for m in data[j][1]] == qids[:n], j
     assert not held_out & set(qids)
-    print(f"same {len(qids)} questions in every job, none from train_dev")
+    print(f"same {len(qids)} questions in every job (J7 uses the first 500 / 1000), none from train_dev")
 
     n_missing = 0
     for rec, meta in zip(*data["J1_main"]):
@@ -78,6 +79,24 @@ def main():
             same += 1
     assert all(m["kind"] == "clean" for m in data["J3_clean"][1])
     print(f"J1/J2 same contexts, J4 = J1 on {same} noisy ones, J3 all clean")
+
+    for j in ["J7_n500", "J7_n1000"]:
+        assert data[j][0] == data["J1_main"][0][:JOBS[j]["n"]], j
+    n_clean = 0
+    for (r1, m1), (r8, m8) in zip(zip(*data["J1_main"]), zip(*data["J8_no_distractors"])):
+        if m1["kind"] == "noisy":
+            assert m8["kind"] == "clean"
+            n_clean += 1
+        else:
+            assert r1 == r8
+    for (r8, m8), (r9, m9) in zip(zip(*data["J8_no_distractors"]), zip(*data["J9_no_distractors_any"])):
+        if m9["kind"] == "missing_hop":
+            assert m9["n_paragraphs"] == 1 and m9["dropped_title"] == m8["dropped_title"]
+        else:
+            assert r8 == r9
+    kinds7 = [m["kind"] for m in data["J7_n500"][1]]
+    print(f"J7 = first part of J1 (n500 mix: {kinds7.count('clean')} clean / {kinds7.count('noisy')} noisy / "
+          f"{kinds7.count('missing_hop')} missing), J8 = J1 with {n_clean} noisy ones made clean")
 
     for job in ["J5_smart_abstain", "J6_smart_abstain_cmp"]:
         n_abstain = n_answer = n_same = 0

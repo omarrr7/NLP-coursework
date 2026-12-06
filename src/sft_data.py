@@ -12,6 +12,13 @@ JOBS = {
     "J5_smart_abstain": {"target": "evidence", "mix": "main", "missing_target": "auto"},
     # J5 + comparison questions abstain too
     "J6_smart_abstain_cmp": {"target": "evidence", "mix": "main", "missing_target": "auto_cmp"},
+    # J1 with fewer training questions (the first n of the same 2000)
+    "J7_n500": {"target": "evidence", "mix": "main", "n": 500},
+    "J7_n1000": {"target": "evidence", "mix": "main", "n": 1000},
+    # J1 but the noisy ones are clean, missing-hop ones stay, so only the distractors change
+    "J8_no_distractors": {"target": "evidence", "mix": "no_distractors"},
+    # J8 learned "distractors = abstain", so here the missing-hop ones have no distractors either
+    "J9_no_distractors_any": {"target": "evidence", "mix": "no_distractors", "missing_k": 0},
 }
 
 
@@ -53,6 +60,10 @@ def make_context(ex, kind, cfg, seed, extra_distractors=None):
             info["dropped_has_answer"] = ex["answer"].lower() in " ".join(drop[1]).lower()
             kept_text = " ".join(" ".join(g[1]) for g in kept).lower()
             info["answer_in_kept"] = ex["answer"].lower() in kept_text
+    elif kind == "no_gold":
+        k = min(rng.choice(cfg["missing_hop_k"]), len(distractors))
+        shown = rng.sample(distractors, k)
+        info["k"] = k
     else:
         raise ValueError(kind)
 
@@ -113,7 +124,10 @@ def build_job(job, examples, kinds, cfg, seed):
             kind = "clean"
         elif spec["mix"] == "no_missing" and kind == "missing_hop":
             kind = "noisy"
-        r, m = build_example(ex, kind, spec["target"], cfg, seed, spec.get("missing_target"))
+        elif spec["mix"] == "no_distractors" and kind == "noisy":
+            kind = "clean"
+        job_cfg = dict(cfg, missing_hop_k=[spec["missing_k"]]) if "missing_k" in spec else cfg
+        r, m = build_example(ex, kind, spec["target"], job_cfg, seed, spec.get("missing_target"))
         records.append(r)
         metas.append(m)
     return records, metas

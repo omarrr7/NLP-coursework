@@ -65,6 +65,23 @@ def answerable(ex, paragraphs):
     return re.search(r"(?<!\w)" + re.escape(ans) + r"(?!\w)", gold_text) is not None
 
 
+# which gold paragraph is missing: "" (none), "all", "comparison", "answer" (the one with the answer) or "bridge"
+def dropped_hop(ex, paragraphs):
+    shown = {t for t, _ in paragraphs}
+    ctx = dict((t, s) for t, s in ex["context"])
+    gold = {t for t, _ in ex["supporting_facts"]}
+    missing = [t for t in gold if t not in shown]
+    if not missing:
+        return ""
+    if len(missing) == len(gold):
+        return "all"
+    if ex.get("type") == "comparison":
+        return "comparison"
+    text = " ".join(" ".join(ctx.get(t, [])) for t in missing).lower()
+    found = re.search(r"(?<!\w)" + re.escape(ex["answer"].lower()) + r"(?!\w)", text)
+    return "answer" if found else "bridge"
+
+
 def add_labels(rows, examples, contexts):
     by_id = {ex["_id"]: ex for ex in examples}
     for r in rows:
@@ -73,6 +90,7 @@ def add_labels(rows, examples, contexts):
         r["gold"] = ex["answer"]
         r["answerable"] = answerable(ex, contexts[r["_id"]])
         r["em"] = float(official.exact_match_score(r["answer"], ex["answer"]))
+        r["dropped"] = dropped_hop(ex, contexts[r["_id"]])
     return rows
 
 
