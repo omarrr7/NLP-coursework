@@ -43,6 +43,7 @@ python -m retrieval.run retrieve --retriever bm25 --split dev --confirm-frozen  
 - `bm25`: BM25 (bm25s, Lucene variant, k1=1.5, b=0.75, English stopwords + Snowball stemmer).
 - `improved`: two-hop BM25. The top hop-1 paragraphs are appended to the question to form hop-2 queries (finds the bridge entity); paragraph chains are ranked by normalised hop-1 + hop-2 score.
 - Outputs in `outputs/`: `passages_{retriever}_{split}.json` = `{question_id: [{title, sentences, rank, score}]}`, top 20, best first, sentences exactly as in HotpotQA, no answers. Also `config_*.json`, `recall_*.json` (both-gold / any-gold / paragraph recall / answer-in-context at K = 2, 5, 10, 20, split by bridge and comparison), `corpus_stats.json`.
+- Dev passages are gzipped to keep the repo small: `gunzip -k outputs/passages_bm25_dev.json.gz` before using them. Dev was retrieved once, after the freeze (`outputs/dev_runs.log`).
 
 ## Fine-tuned reader
 
