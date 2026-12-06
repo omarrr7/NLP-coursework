@@ -1,0 +1,9 @@
+Answer the question using the passages below.
+
+Passages:
+{passages}
+
+Question: {question}
+
+Give the shortest answer that is correct: a name, date, number, short phrase, or yes/no. Do not write a full sentence.
+End with: Answer: <answer>

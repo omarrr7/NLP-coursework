@@ -1,0 +1,49 @@
+{
+ "name": "qwen3b_zeroshot_hotpot",
+ "split": "train_dev",
+ "condition": "hotpot",
+ "k": null,
+ "backend": "local",
+ "model": "unsloth/Qwen2.5-3B-Instruct-4bit",
+ "adapter": null,
+ "target": "evidence",
+ "decoding": {
+  "greedy": true,
+  "max_new_tokens": 64
+ },
+ "n": 200,
+ "format_ok_rate": 0.955,
+ "abstain_rate": 0.04,
+ "prompt_tokens": 348122,
+ "completion_tokens": 4775,
+ "from_cache": 200,
+ "metrics": {
+  "em": 0.465,
+  "f1": 0.5434574667493642,
+  "prec": 0.5495503759312583,
+  "recall": 0.5745833333333333,
+  "sp_em": 0.075,
+  "sp_f1": 0.3622652625152625,
+  "sp_prec": 0.4353658008658009,
+  "sp_recall": 0.34350000000000014,
+  "joint_em": 0.045,
+  "joint_f1": 0.22188567316802538,
+  "joint_prec": 0.2595594519859226,
+  "joint_recall": 0.22625000000000012,
+  "n": 200,
+  "missing_answers": 0
+ },
+ "abstain": {
+  "answerable_rate": 1.0,
+  "coverage": 0.96,
+  "selective_em": 0.484375,
+  "em_answerable": 0.465,
+  "abstain_precision": 0.0,
+  "abstain_recall": 0.0,
+  "wrong_abstain_rate": 0.04,
+  "em_abstain": 0.465,
+  "always_abstain": 0.0,
+  "n_unanswerable": 0,
+  "lucky_guesses": 0
+ }
+}

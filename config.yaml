@@ -14,6 +14,53 @@ paths:
   cache_dir: cache
   outputs_dir: outputs
 
+sft:
+  n_train: 2000
+  n_val: 100
+  mix:
+    clean: 0.2
+    noisy: 0.6
+    missing_hop: 0.2
+  noisy_k: [2, 4, 8]
+  missing_hop_k: [4, 8]
+  missing_hop_target: abstain   # or "answer"
+  abstain_answer: insufficient evidence
+  out_dir: data/sft
+
+# same settings as the week 11 notebook apart from max_seq_length
+lora:
+  base_model: unsloth/Qwen2.5-3B-Instruct
+  # exact model versions (Hugging Face commits, the newest on 5 Dec 2026). neither repo has changed since
+  # Feb/Mar 2025, so these are the weights every run so far used
+  base_revision: 7548fff1f997f57b2e9e8ab1ec7be96949b00ed0         # base_model, loaded without cuda
+  quantized_model: unsloth/Qwen2.5-3B-Instruct-unsloth-bnb-4bit   # what unsloth loads for base_model in 4-bit
+  quantized_revision: 21d7790b1332196a5cf65ba72f2b46b659f74ddf
+  max_seq_length: 4096
+  load_in_4bit: true
+  r: 16
+  lora_alpha: 16
+  lora_dropout: 0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  warmup_steps: 5
+  num_train_epochs: 1
+  learning_rate: 0.0002
+  optim: adamw_8bit
+  weight_decay: 0.001
+  lr_scheduler_type: linear
+  save_steps: 25   # ~4 min on a T4
+  instruction_part: "<|im_start|>user\n"
+  response_part: "<|im_start|>assistant\n"
+  adapters_dir: adapters
+
+local:
+  batch_size: 8
+  max_new_tokens: 64
+  # compute precision for the 4-bit model. unsloth picks float16 on a T4 (C's runs) but bfloat16 on an A100,
+  # so it is fixed here to keep runs on either gpu comparable with C's
+  dtype: float16
+
 mistral:
   model: mistral-small-latest
   temperature: 0.0

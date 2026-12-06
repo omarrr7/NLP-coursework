@@ -1,0 +1,11 @@
+A reader answered the question below. Check the answer against the context. Some of the paragraphs are not relevant.
+
+Context:
+{context}
+
+Question: {question}
+
+Answer: {a}
+
+Is this answer correct and supported by the context? For a multi-hop question, every step must be supported, not only the final fact.
+Reply with one line: Verdict: YES or Verdict: NO
