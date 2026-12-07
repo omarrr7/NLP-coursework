@@ -73,6 +73,9 @@ python scripts/train_lora.py J1_main
 
 On colab: `notebooks/person_c_lora_colab.ipynb`
 
+Trained adapters (J6 is the one used everywhere): https://drive.google.com/drive/folders/18OY66mH06QV_PJfPvFmk6BXxEUQLdsqE
+put the folder in `adapters/J6_smart_abstain_cmp/`.
+
 ## Running a reader
 
 ```bash
@@ -108,6 +111,21 @@ Strategies (`--strategy`, prompts in `prompts/`): `zeroshot`, `closedbook`, `few
 not from train_dev), `cot` (300 tokens), `sc` (5 cot samples at 0.7, majority vote, ties go to the greedy answer).
 Output: `outputs/<run>/` with `config.json` (incl. the exact checkpoint), `preds.json`, `raw.jsonl`, `metrics.json`.
 Dev needs `--split dev --final` (after the freeze, logged). On colab: `notebooks/person_b_colab.ipynb`.
+
+## Whole system
+
+`scripts/run_all.py` runs everything: retrieval -> J6 + B's CoT reader + Ministral -> router. The router is fitted
+on train_dev only (`scripts/strategies.py` for the train_dev table, `scripts/final_dev.py` for dev). Needs a gpu and a
+Mistral key (`--no-mistral` to skip it).
+
+```bash
+python scripts/run_all.py --split train_dev --limit 200        # quick test
+python scripts/run_all.py --split train_dev                    # strategy table on all 2000
+python scripts/run_all.py --split dev                          # final run (after the freeze)
+python scripts/run_all.py --split dev --retriever bm25         # stage 1 (bm25 passages)
+```
+
+Final dev predictions end up in `outputs/final_dev_improved_k10/preds.json` (official format, answer + sp).
 
 ## Credits
 
