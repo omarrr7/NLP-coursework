@@ -1,0 +1,45 @@
+{
+ "train": [
+  "full_J6_bm25_k10",
+  "qwen3b_cot_k10_train_dev",
+  "ministral-3b-2512_zeroshot_bm25k10_train_dev"
+ ],
+ "dev": [
+  "dev_J6_bm25_k10",
+  "qwen3b_cot_k10_dev",
+  "ministral-3b-2512_zeroshot_bm25k10_dev"
+ ],
+ "k": 10,
+ "rows": [
+  {
+   "run": "dev_J6_bm25_k10",
+   "em": 0.335,
+   "f1": 0.4361,
+   "p_vs_first": 1.0
+  },
+  {
+   "run": "qwen3b_cot_k10_dev",
+   "em": 0.2943,
+   "f1": 0.3879,
+   "p_vs_first": 0.0
+  },
+  {
+   "run": "ministral-3b-2512_zeroshot_bm25k10_dev",
+   "em": 0.3375,
+   "f1": 0.439,
+   "p_vs_first": 0.646
+  },
+  {
+   "run": "vote",
+   "em": 0.3564,
+   "f1": 0.4595,
+   "p_vs_first": 0.0
+  },
+  {
+   "run": "router (final)",
+   "em": 0.3801,
+   "f1": 0.488,
+   "p_vs_first": 0.0
+  }
+ ]
+}
