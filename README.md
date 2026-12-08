@@ -104,7 +104,7 @@ python scripts/check_reader.py
 
 `--condition`: `hotpot` (the 10 given paragraphs), `clean`, `noisy`, `missing_hop`, `no_gold` or `passages`
 (`{qid: [{"title": ..., "sentences": [...]}]}`, sentences as in hotpot so the evidence ids match). clean/noisy/missing_hop
-use gold labels, only for analysis on dev. `noisy --k 8` is the same 10 paragraphs as `hotpot` in a different order.
+use gold labels, so we only ran them on train_dev. `noisy --k 8` is the same 10 paragraphs as `hotpot` in a different order.
 `missing_hop --k 9` / `no_gold --k 10` fill up to 10 paragraphs with paragraphs from other questions.
 
 Output: `outputs/<name>/preds.json` (official format), `raw.jsonl`, `answers.csv`, `summary.json` (EM/F1 + abstain

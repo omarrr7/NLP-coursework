@@ -9,7 +9,7 @@ from .reader_format import ABSTAIN, format_context
 
 import sys
 sys.path.insert(0, str(ROOT / "third_party"))
-from hotpot_evaluate_v1 import normalize_answer  #noqa: E402
+from hotpot_evaluate_v1 import normalize_answer
 
 VERDICT = re.compile(r"verdict\W*\s*(a|b|none|yes|no)\b", re.I)
 
