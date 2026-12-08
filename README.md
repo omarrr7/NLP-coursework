@@ -38,6 +38,7 @@ python -m retrieval.run retrieve --retriever bm25 --split train_dev
 python -m retrieval.run tune                                   # link-following settings, train_dev only
 python -m retrieval.run retrieve --retriever improved --split train_dev
 python -m retrieval.run retrieve --retriever bm25 --split dev --confirm-frozen   # after the freeze only, logged
+python -m retrieval.run retrieve --retriever improved --split dev --confirm-frozen   # after the freeze only, logged
 ```
 
 - `bm25`: BM25 (bm25s, Lucene variant, k1=1.5, b=0.75, English stopwords + Snowball stemmer).
