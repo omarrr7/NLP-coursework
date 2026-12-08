@@ -7,6 +7,7 @@ import hashlib
 import json
 import random
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -51,6 +52,10 @@ def main():
     cfg = load_config()
     if args.split == "dev" and args.condition in ("clean", "noisy", "missing_hop"):
         print("warning: this uses gold labels on dev, only ok for analysis after the freeze")
+    if args.split == "dev":
+        # every dev run is logged, same file as the dev retrieval
+        with open(resolve(cfg["paths"]["outputs_dir"]) / "dev_runs.log", "a") as f:
+            f.write(f"{datetime.now(timezone.utc).isoformat()} reader {args.name}\n")
 
     if args.backend == "local":
         from src.local_llm import LocalChat
