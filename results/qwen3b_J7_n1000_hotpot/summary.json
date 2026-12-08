@@ -1,0 +1,50 @@
+{
+ "name": "qwen3b_J7_n1000_hotpot",
+ "split": "train_dev",
+ "condition": "hotpot",
+ "k": null,
+ "backend": "local",
+ "model": "unsloth/Qwen2.5-3B-Instruct-4bit+J7_n1000:ddfd782824",
+ "adapter": "adapters/J7_n1000",
+ "target": "evidence",
+ "decoding": {
+  "greedy": true,
+  "max_new_tokens": 64
+ },
+ "fingerprint": "6b74946ab660",
+ "n": 200,
+ "format_ok_rate": 0.985,
+ "abstain_rate": 0.04,
+ "prompt_tokens": 348122,
+ "completion_tokens": 4381,
+ "from_cache": 200,
+ "metrics": {
+  "em": 0.59,
+  "f1": 0.6963788515406165,
+  "prec": 0.7146666666666666,
+  "recall": 0.6989880952380951,
+  "sp_em": 0.275,
+  "sp_f1": 0.6365119047619048,
+  "sp_prec": 0.6429583333333335,
+  "sp_recall": 0.66425,
+  "joint_em": 0.205,
+  "joint_f1": 0.4976910886732315,
+  "joint_prec": 0.5157222222222224,
+  "joint_recall": 0.516890873015873,
+  "n": 200,
+  "missing_answers": 0
+ },
+ "abstain": {
+  "answerable_rate": 1.0,
+  "coverage": 0.96,
+  "selective_em": 0.6145833333333334,
+  "em_answerable": 0.59,
+  "abstain_precision": 0.0,
+  "abstain_recall": 0.0,
+  "wrong_abstain_rate": 0.04,
+  "em_abstain": 0.59,
+  "always_abstain": 0.0,
+  "n_unanswerable": 0,
+  "lucky_guesses": 0
+ }
+}
