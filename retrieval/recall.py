@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "third_party"))
-from hotpot_evaluate_v1 import normalize_answer  # noqa: E402
+from hotpot_evaluate_v1 import normalize_answer
 
 DEFAULT_KS = (2, 5, 10, 20)
 
@@ -30,7 +30,7 @@ def _scores(passages, ex, k):
 
 
 def recall_at_k(passages, examples, ks=DEFAULT_KS):
-    """Returns {"all": {metric@K: value}, "bridge": {...}, "comparison": {...}, "n": ...}."""
+    # returns {"all": {metric@K: value}, "bridge": ..., "comparison": ..., "n": ...}
     out = {}
     groups = {"all": examples,
               "bridge": [e for e in examples if e["type"] == "bridge"],

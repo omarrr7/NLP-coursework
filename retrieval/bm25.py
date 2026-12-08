@@ -53,7 +53,7 @@ class BM25Index:
         return cls(bm25s.BM25.load(str(d)), n_docs, meta)
 
     def search(self, queries, k):
-        """Returns (doc_ids, scores), both arrays of shape [len(queries), k], best first."""
+        # doc ids and scores, both shape [len(queries), k], best first
         k = min(k, self.n_docs)
         docs, scores = self.retriever.retrieve(self._tok(queries), k=k, show_progress=len(queries) > 1000)
         return np.asarray(docs), np.asarray(scores)

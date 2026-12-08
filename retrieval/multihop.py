@@ -37,8 +37,8 @@ def _strip_paren(title):
 
 
 class TitleLinker:
-    """Finds paragraphs whose title (without a trailing "(...)") appears in a paragraph's text.
-    Matching is case-sensitive on word tokens, longest span first, left to right."""
+    # finds paragraphs whose title (without a trailing "(...)") shows up in a paragraph's text
+    # case-sensitive on word tokens, longest match first, left to right
 
     def __init__(self, corpus, min_tokens=2, max_tokens=10):
         self.corpus = corpus
