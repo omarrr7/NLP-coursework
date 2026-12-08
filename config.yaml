@@ -62,7 +62,7 @@ local:
   dtype: float16
 
 mistral:
-  model: mistral-small-latest
+  model: ministral-3b-2512
   temperature: 0.0
   max_tokens: 128
   max_retries: 6

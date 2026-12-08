@@ -9,6 +9,7 @@
 import argparse
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -66,7 +67,10 @@ def main():
 
     out = out_root / args.name
     out.mkdir(parents=True, exist_ok=True)
-    sp = json.load(open(out_root / args.dev[0] / "preds.json")).get("sp", {})
+    first = out_root / args.dev[0]
+    if not first.exists():
+        first = out_root.parent / "results" / args.dev[0]
+    sp = json.load(open(first / "preds.json")).get("sp", {})
     preds = {"answer": pick, "sp": {q: sp.get(q, []) for q in dq}}
     json.dump(preds, open(out / "preds.json", "w"), ensure_ascii=False)
 
@@ -89,6 +93,8 @@ def main():
         summary.append({"run": name, "em": round(e, 4), "f1": round(f1, 4), "p_vs_first": round(mcnemar(b, c), 4)})
     json.dump({"train": args.train, "dev": args.dev, "k": args.k, "rows": summary},
               open(out / "summary.json", "w"), indent=1)
+    with open(out_root / "dev_runs.log", "a") as f:
+        f.write(f"{datetime.now(timezone.utc).isoformat()} router {args.name}\n")
     print("saved", out / "preds.json")
 
 

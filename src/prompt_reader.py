@@ -20,7 +20,7 @@ from .evaluate import per_question, score
 from .passages import format_passages, load_passages
 
 sys.path.insert(0, str(ROOT / "third_party"))
-from hotpot_evaluate_v1 import normalize_answer  #noqa: E402
+from hotpot_evaluate_v1 import normalize_answer
 
 #start of every run folder name. the model is lora.base_model in config.yaml (shared with C)
 TAG = "qwen3b"

@@ -25,7 +25,7 @@ from src.reader import contexts_for
 from src.runs import find_run, load_answers
 from src.verifier import (decide_one, decide_two, load_prompt, one_prompt, order, parse_verdict, same,
                           two_prompt)
-from hotpot_evaluate_v1 import exact_match_score  #noqa: E402  (path set by src.verifier)
+from hotpot_evaluate_v1 import exact_match_score  #path set by src.verifier
 
 CONDITIONS = {"clean": ("clean", None), "noisy2": ("noisy", 2), "noisy4": ("noisy", 4), "noisy8": ("noisy", 8),
               "hotpot": ("hotpot", None), "missing_hop8": ("missing_hop", 8)}
