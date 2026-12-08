@@ -2,6 +2,21 @@
 
 6CCSANLP group project: prompted vs fine-tuned readers with irrelevant retrieved context, and combining them.
 
+How it fits together: the retriever (A) finds the top 10 paragraphs for a question, three readers answer from them
+(J6 = our fine-tuned Qwen (C), Qwen with a CoT prompt (B), Ministral through the Mistral API), and a small router
+picks one answer per question. All choices are made on train_dev; Dev is only used for the final runs.
+
+| folder | what's in it |
+|---|---|
+| `retrieval/` | corpus, BM25 and the improved (title-link) retriever (A) |
+| `src/` | data loading, eval, reader prompts, fine-tuning data (C), prompted reader (B) |
+| `scripts/` | running readers, training, combining readers, `run_all.py` |
+| `prompts/` | prompt templates for the prompted reader |
+| `notebooks/` | colab notebooks for the gpu parts |
+| `outputs/` | retrieval outputs (passages, recall, configs) |
+| `results/` | finished reader runs (answers + scores per question) |
+| `splits/` | the 2000 train questions held out as train_dev |
+
 ## Setup
 
 Python 3.12
@@ -45,7 +60,7 @@ python -m retrieval.run retrieve --retriever improved --split dev --confirm-froz
 - `improved`: BM25 + title-link following. In each of the top 3 BM25 paragraphs, text spans that match the title of another corpus paragraph (2+ words, longest match first) act as links; the 2 links with the highest BM25 score for the question are placed right after the paragraph that mentions them. Settings chosen with `tune` on train_dev only (`outputs/retrieval_tuning_improved_train_dev.json`).
 - `expand` (ablation): first two-hop attempt, hop-2 query = question + whole hop-1 paragraph. Scored below BM25 on train_dev (`outputs/retrieval_tuning_expand_train_dev.json`; rows there are labelled `improved` because they were run before the rename).
 - Outputs in `outputs/`: `passages_{retriever}_{split}.json` = `{question_id: [{title, sentences, rank, score}]}`, top 20, best first, sentences exactly as in HotpotQA, no answers. Also `config_*.json`, `recall_*.json` (both-gold / any-gold / paragraph recall / answer-in-context at K = 2, 5, 10, 20, split by bridge and comparison), `corpus_stats.json`.
-- Dev passages are gzipped to keep the repo small: `gunzip -k outputs/passages_bm25_dev.json.gz` before using them. Dev was retrieved once, after the freeze (`outputs/dev_runs.log`).
+- Dev passages are gzipped to keep the repo small: `gunzip -k outputs/passages_bm25_dev.json.gz` before using them. Each dev retrieval is logged in `outputs/dev_runs.log`.
 
 ## Fine-tuned reader
 
@@ -128,8 +143,23 @@ python scripts/run_all.py --split dev --retriever bm25         # stage 1 (bm25 p
 
 Final dev predictions end up in `outputs/final_dev_improved_k10/preds.json` (official format, answer + sp).
 
+## Results
+
+Finished runs are in `results/<run>/` with `answers.csv` (one row per question), `summary.json` (scores) and
+`preds.json` (official format). Run names say what was used:
+
+- `qwen3b_<job>_<condition>`: 200 train_dev questions (fine-tuning ablations, noise conditions)
+- `full_<reader>_<condition>`: all 2000 train_dev questions
+- `..._bm25_k10` / `..._improved_k10`: top 10 passages from that retriever
+- `dev_...` and `final_dev_...`: the official dev set. Dev is used in two stages, once each: bm25 passages
+  (stage 1) and improved passages (stage 2), same readers and router. Dev runs are logged in `outputs/dev_runs.log`
+  and `results/dev_log.csv`.
+- `strategies_*.json`: the combination table (vote, cascade, router, ...) on train_dev
+
 ## Credits
 
 - HotpotQA (Yang et al., 2018), CC BY-SA 4.0, and the official eval script (Apache 2.0)
 - module materials: mistral client / `basic_prompt` from the week 7 skeleton, the rag prompt from the week 9 demo,
   the LoRA setup from the week 11 notebook
+- models: Qwen2.5-3B-Instruct (4-bit, from unsloth on hugging face) and Ministral 3B through the Mistral API
+- libraries: unsloth, trl, peft and transformers for LoRA, bm25s and PyStemmer for retrieval
