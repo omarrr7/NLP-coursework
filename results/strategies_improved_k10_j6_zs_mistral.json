@@ -1,0 +1,102 @@
+{
+ "runs": [
+  "full_J6_improved_k10",
+  "full_zeroshot_improved_k10",
+  "all_mistral_improved_k10_train_dev"
+ ],
+ "passages": "outputs/passages_improved_train_dev.json",
+ "k": 10,
+ "n": 2000,
+ "rows": [
+  {
+   "strategy": "full_J6_improved_k10",
+   "em": 0.5595,
+   "f1": 0.623,
+   "em_abstain": 0.6155,
+   "calls": 1.0,
+   "only_this": 0,
+   "only_first": 0,
+   "p": 1.0
+  },
+  {
+   "strategy": "full_zeroshot_improved_k10",
+   "em": 0.3935,
+   "f1": 0.4604,
+   "em_abstain": 0.445,
+   "calls": 1.0,
+   "only_this": 106,
+   "only_first": 438,
+   "p": 0.0
+  },
+  {
+   "strategy": "all_mistral_improved_k10_train_dev",
+   "em": 0.527,
+   "f1": 0.5899,
+   "em_abstain": 0.62,
+   "calls": 1.0,
+   "only_this": 182,
+   "only_first": 247,
+   "p": 0.002
+  },
+  {
+   "strategy": "fallback",
+   "em": 0.5665,
+   "f1": 0.6327,
+   "em_abstain": 0.5795,
+   "calls": 1.16,
+   "only_this": 14,
+   "only_first": 0,
+   "p": 0.0001
+  },
+  {
+   "strategy": "vote",
+   "em": 0.569,
+   "f1": 0.6289,
+   "em_abstain": 0.639,
+   "calls": 3.0,
+   "only_this": 72,
+   "only_first": 53,
+   "p": 0.107
+  },
+  {
+   "strategy": "cascade",
+   "em": 0.569,
+   "f1": 0.6289,
+   "em_abstain": 0.639,
+   "calls": 2.52,
+   "only_this": 72,
+   "only_first": 53,
+   "p": 0.107
+  },
+  {
+   "strategy": "grounded vote",
+   "em": 0.5865,
+   "f1": 0.6476,
+   "em_abstain": 0.6135,
+   "calls": 3.0,
+   "only_this": 91,
+   "only_first": 37,
+   "p": 0.0
+  },
+  {
+   "strategy": "router (5-fold)",
+   "em": 0.5855,
+   "f1": 0.6466,
+   "em_abstain": 0.6095,
+   "calls": 3.0,
+   "only_this": 134,
+   "only_first": 82,
+   "p": 0.0005
+  },
+  {
+   "strategy": "oracle",
+   "em": 0.6675,
+   "f1": 0.7092,
+   "em_abstain": 0.7085,
+   "calls": 3.0,
+   "only_this": 216,
+   "only_first": 0,
+   "p": 0.0
+  }
+ ]
+}
