@@ -2,7 +2,7 @@
 #   python scripts/run_all.py --split train_dev --limit 200        (quick test, train_dev only)
 #   python scripts/run_all.py --split train_dev                    (strategy table on all 2000)
 #   python scripts/run_all.py --split dev                          (final run after the freeze)
-#   python scripts/run_all.py --split dev --retriever bm25         (stage 1 of the report)
+#   stage 1 (bm25) is already saved, see the readme to rebuild it without running dev again
 # the router is always fitted on train_dev, so --split dev also runs the readers on train_dev first
 # every step is cached / skipped if it already ran
 import argparse
@@ -34,6 +34,11 @@ def passages_for(retriever, split):
     return path.relative_to(ROOT).as_posix()
 
 
+def done(name):
+    # a finished run can be in outputs/ or already copied to results/
+    return any((d / name / "preds.json").exists() for d in (OUT, ROOT / "results"))
+
+
 def readers(split, retriever, args):
     passages = passages_for(retriever, split)
     context = ["--condition", "passages", "--passages", passages, "--k", str(args.k)]
@@ -42,20 +47,25 @@ def readers(split, retriever, args):
 
     # fine-tuned reader (C) first, the router breaks ties towards it
     names = [f"all_finetuned_{tag}"]
-    run(["scripts/run_reader.py", "--name", names[0], "--backend", "local", "--adapter", args.adapter,
-         "--split", split, "--skip-done"] + limit + context)
+    # the J6 train_dev runs were saved under their first names (full_J6_bm25_k10, full_J6_improved_k10)
+    if split == "train_dev" and not args.limit and done(f"full_J6_{retriever}_k{args.k}"):
+        names = [f"full_J6_{retriever}_k{args.k}"]
+    if not done(names[0]):
+        run(["scripts/run_reader.py", "--name", names[0], "--backend", "local", "--adapter", args.adapter,
+             "--split", split, "--skip-done"] + limit + context)
 
     # prompted reader (B): same qwen base model, no adapter, chain-of-thought prompt
     names.append(f"all_cot_{tag}")
-    if not (OUT / names[-1] / "preds.json").exists():
+    if not done(names[-1]):
         run(["-m", "src.prompt_reader", "--strategy", "cot", "--run", names[-1], "--split", split]
             + (["--final"] if split == "dev" else []) + limit + context)
 
     # zero-shot ministral through the api
     if not args.no_mistral:
         names.append(f"all_mistral_{tag}")
-        run(["scripts/run_reader.py", "--name", names[-1], "--backend", "mistral", "--model", args.mistral_model,
-             "--split", split, "--skip-done"] + limit + context)
+        if not done(names[-1]):
+            run(["scripts/run_reader.py", "--name", names[-1], "--backend", "mistral", "--model", args.mistral_model,
+                 "--split", split, "--skip-done"] + limit + context)
     return names, passages
 
 
