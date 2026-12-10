@@ -2,3 +2,4 @@
 2026-12-06T21:53:00+00:00 reader dev_J6_bm25_k10 (added later, start time from the colab log, finished 23:47)
 2026-12-07T12:28:40+00:00 retrieval improved commit=86dbcf1 (added later, run to check the code, not used for any reader)
 2026-12-07T12:32:10+00:00 router final_dev_bm25_k10 (added later, time of the saved file)
+2026-12-10T21:27:41.038272+00:00 retrieval improved commit=596e687
