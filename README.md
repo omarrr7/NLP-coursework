@@ -138,7 +138,17 @@ Mistral key (`--no-mistral` to skip it).
 python scripts/run_all.py --split train_dev --limit 200        # quick test
 python scripts/run_all.py --split train_dev                    # strategy table on all 2000
 python scripts/run_all.py --split dev                          # final run (after the freeze)
-python scripts/run_all.py --split dev --retriever bm25         # stage 1 (bm25 passages)
+```
+
+Stage 1 (bm25 passages) is already in `results/`. To rebuild its dev predictions from the saved runs (no model
+calls, dev is not run again):
+
+```bash
+gunzip -k outputs/passages_bm25_dev.json.gz
+python scripts/final_dev.py --train full_J6_bm25_k10 qwen3b_cot_k10_train_dev ministral-3b-2512_zeroshot_bm25k10_train_dev \
+    --train-passages outputs/passages_bm25_train_dev.json \
+    --dev dev_J6_bm25_k10 qwen3b_cot_k10_dev ministral-3b-2512_zeroshot_bm25k10_dev \
+    --dev-passages outputs/passages_bm25_dev.json --name final_dev_bm25_k10
 ```
 
 Final dev predictions end up in `outputs/final_dev_improved_k10/preds.json` (official format, answer + sp).
