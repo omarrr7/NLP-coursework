@@ -1,0 +1,22 @@
+{
+ "system": "improved",
+ "split": "dev",
+ "n_questions": 7405,
+ "top_k": 20,
+ "corpus_size": 509315,
+ "corpus_dedup": "(title, text)",
+ "bm25": {
+  "k1": 1.5,
+  "b": 0.75,
+  "method": "lucene",
+  "tokenizer": "bm25s, english stopwords, Snowball stemmer"
+ },
+ "params": {
+  "beam": 3,
+  "per_doc": 2,
+  "min_tokens": 2
+ },
+ "seconds": 51.2,
+ "git_commit": "596e687",
+ "date": "2026-12-10T21:28:38+00:00"
+}
