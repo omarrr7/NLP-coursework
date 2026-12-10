@@ -1,0 +1,61 @@
+{
+ "runs": [
+  "full_J6_improved_k10",
+  "all_cot_improved_k10_train_dev"
+ ],
+ "passages": "outputs/passages_improved_train_dev.json",
+ "k": 10,
+ "n": 2000,
+ "rows": [
+  {
+   "strategy": "full_J6_improved_k10",
+   "em": 0.5595,
+   "f1": 0.623,
+   "em_abstain": 0.6155,
+   "calls": 1.0,
+   "only_this": 0,
+   "only_first": 0,
+   "p": 1.0
+  },
+  {
+   "strategy": "all_cot_improved_k10_train_dev",
+   "em": 0.496,
+   "f1": 0.5571,
+   "em_abstain": 0.4625,
+   "calls": 1.0,
+   "only_this": 172,
+   "only_first": 299,
+   "p": 0.0
+  },
+  {
+   "strategy": "fallback",
+   "em": 0.575,
+   "f1": 0.642,
+   "em_abstain": 0.5365,
+   "calls": 1.1,
+   "only_this": 31,
+   "only_first": 0,
+   "p": 0.0
+  },
+  {
+   "strategy": "router (5-fold)",
+   "em": 0.5765,
+   "f1": 0.6426,
+   "em_abstain": 0.5375,
+   "calls": 2.0,
+   "only_this": 36,
+   "only_first": 2,
+   "p": 0.0
+  },
+  {
+   "strategy": "oracle",
+   "em": 0.6455,
+   "f1": 0.6938,
+   "em_abstain": 0.6715,
+   "calls": 2.0,
+   "only_this": 172,
+   "only_first": 0,
+   "p": 0.0
+  }
+ ]
+}
