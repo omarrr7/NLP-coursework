@@ -1,0 +1,45 @@
+{
+ "train": [
+  "full_J6_improved_k10",
+  "all_cot_improved_k10_train_dev",
+  "all_mistral_improved_k10_train_dev"
+ ],
+ "dev": [
+  "all_finetuned_improved_k10_dev",
+  "all_cot_improved_k10_dev",
+  "all_mistral_improved_k10_dev"
+ ],
+ "k": 10,
+ "rows": [
+  {
+   "run": "all_finetuned_improved_k10_dev",
+   "em": 0.4127,
+   "f1": 0.5256,
+   "p_vs_first": 1.0
+  },
+  {
+   "run": "all_cot_improved_k10_dev",
+   "em": 0.358,
+   "f1": 0.4623,
+   "p_vs_first": 0.0
+  },
+  {
+   "run": "all_mistral_improved_k10_dev",
+   "em": 0.4073,
+   "f1": 0.5223,
+   "p_vs_first": 0.3228
+  },
+  {
+   "run": "vote",
+   "em": 0.4359,
+   "f1": 0.5477,
+   "p_vs_first": 0.0
+  },
+  {
+   "run": "router (final)",
+   "em": 0.4612,
+   "f1": 0.5764,
+   "p_vs_first": 0.0
+  }
+ ]
+}
