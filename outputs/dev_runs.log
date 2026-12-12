@@ -6,3 +6,4 @@
 2026-12-10T21:38:52.716001+00:00 reader all_finetuned_improved_k10_dev
 2026-12-11T07:21:22.198924+00:00 reader all_mistral_improved_k10_dev
 2026-12-11T18:04:55+00:00 reader all_cot_improved_k10_dev (from dev_log.csv on colab; colab disconnected at 4,128/7,405 answers, resumed 21:22:06 from the cache of the same run, finished 23:22)
+2026-12-12T15:23:23.220245+00:00 router final_dev_improved_k10
